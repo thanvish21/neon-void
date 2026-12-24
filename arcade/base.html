@@ -1,0 +1,99 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AFTERDARK / Arcade</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}body{margin:0;background:#070914;color:white;font:14px Arial;overflow:hidden}canvas{display:block;position:absolute;inset:0;width:min(100vw,166.667vh);height:min(60vw,100vh);margin:auto;cursor:crosshair}#rotate{display:none} @media(orientation:portrait){#rotate{display:block;position:fixed;bottom:6%;width:100%;text-align:center;color:#c7caee;letter-spacing:2px;font-size:11px}}
+</style>
+<canvas id=surface width=1200 height=720 aria-label="Afterdark arcade, ten games"></canvas><div id=rotate>↻　ROTATE FOR FULL-SCREEN PLAY</div>
+<script>
+'use strict'
+const surface=document.getElementById('surface'),c=surface.getContext('2d',{alpha:false})
+const TAU=Math.PI*2,clamp=(n,l,h)=>Math.min(h,Math.max(l,n)),rand=(l,h)=>l+Math.random()*(h-l),dist=(x,y,X,Y)=>Math.hypot(X-x,Y-y)
+function rect(x,y,w,h,color){let f=c.fillStyle;c.fillStyle=color;c.fillRect(x,y,w,h);c.fillStyle=f}
+function circle(x,y,r,color){if(r<=0)return;let f=c.fillStyle;c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.fillStyle=f}
+function line(x,y,X,Y,color,width=1){let f=c.strokeStyle,l=c.lineWidth;c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();c.strokeStyle=f;c.lineWidth=l}
+function glow(x,y,r,color){if(r<=0)return;let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');rect(x-r,y-r,2*r,2*r,g)}
+function label(text,x,y,size=16,color='#fff',align='center'){c.save();c.font='bold '+size+'px Arial';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(text,x,y);c.restore()}
+function poly(points,color){c.save();c.beginPath();for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);c.closePath();c.fillStyle=color;c.fill();c.restore()}
+function gradient(x,y,X,Y,...colors){let g=c.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+function rounded(x,y,w,h,r,col){c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=col;c.fill();c.restore()}
+const games=[],I={x:0,y:0,mx:800,my:360,fire:false,alt:false,tap:false,press:false,mobile:matchMedia('(pointer:coarse)').matches}
+let t=0,score=0,game,id=0,mode='home',msg='',tip='',won=false,keys={},touches={},clock=0,hover=-1,muted=false,ac,lastFx=-1
+function hint(s){tip=s}
+function fx(type){
+ if(muted||!ac||ac.currentTime-lastFx<.038)return
+ let n=lastFx=ac.currentTime,osc=ac.createOscillator(),gain=ac.createGain(),[a,b,d]=({shoot:[260,44,.09],hit:[124,25,.12],pickup:[490,1410,.14],boom:[100,18,.38]})[type]||[360,45,.12]
+ osc.type=type==='pickup'?'sine':'triangle';osc.frequency.setValueAtTime(a,n);osc.frequency.exponentialRampToValueAtTime(b,n+d);gain.gain.setValueAtTime(.095,n);gain.gain.exponentialRampToValueAtTime(.0001,n+d)
+ osc.connect(gain).connect(ac.destination);osc.start();osc.stop(n+d)
+}
+function audioReady(){if(!ac&&window.AudioContext)ac=new AudioContext;ac?.resume()}
+const info=[
+['TIME DEBT','TIME CONTROL','#64caff','Freeze the arena. Pay it back at double speed.'],
+['ECHO PROTOCOL','TACTICAL SURVIVAL','#ad8aff','Every 15 seconds, your last moves come back armed.'],
+['GRAVITY THIEF','PHYSICS','#68ffba','Steal weight from the skyline and turn it into a weapon.'],
+['THE LAST COLOR','EXPLORATION','#ff799e','Drain the world of color to unlock your abilities.'],
+["DON’T LOOK AWAY",'HORROR','#ff755d','Keep the threat in sight as the corridors shift.'],
+['ROADWRITER','RACING','#5ff9ff','Draw the highway before your wheels run out of road.'],
+['FLOORFIRE','ARENA','#ff884a','Each shot costs a piece of the floor beneath you.'],
+['PLANET PREDATOR','EVOLUTION','#f2c382','Eat smaller worlds. Become a black hole.'],
+['SHADOW BUSINESS','STEALTH','#8fb4ff','Slip through moving shadows and steal the prize.'],
+['THE FINAL BOSS IS YOU','ADAPTIVE COMBAT','#ff456a','Your moves become the final boss’s arsenal.']]
+let records=info.map((_,i)=>{try{return Number(localStorage['after.dark.'+i])||0}catch{return 0}})
+function clearInput(){touches={};keys={};Object.assign(I,{x:0,y:0,fire:false,alt:false,tap:false,press:false})}
+function start(i,brief=true){
+ clearInput();t=score=0;tip='';id=i;I.mx=800;I.my=360;mode=brief?'ready':'play';game=games[id]()
+}
+function end(message,win=false){if(mode!=='play')return;msg=message;won=win;mode='end';records[id]=Math.max(records[id],Math.floor(score));try{localStorage['after.dark.'+id]=records[id]}catch{}}
+function home(){clearInput();mode='home';hover=-1;game=null}
+function pause(){if(mode==='play'||mode==='pause'){clearInput();mode=mode==='play'?'pause':'play'}}
+function action(){if(mode==='end')start(id,false);else if(mode==='pause'||mode==='ready')mode='play';else if(mode==='home')start(Math.max(0,hover))}
+function card(x,y){
+ let j=Math.floor((x-40)/226),i=Math.floor((y-151)/254)
+ return j>=0&&j<5&&i>=0&&i<2&&(x-40)%226<214&&(y-151)%254<240?j+i*5:-1
+}
+function pointer(e){
+ let b=surface.getBoundingClientRect();return [(e.clientX-b.left)*1200/b.width,(e.clientY-b.top)*720/b.height]
+}
+surface.onpointerdown=e=>{
+ audioReady();let [x,y]=pointer(e);if(e.pointerType==='touch')I.mobile=true
+ if(mode==='home'){let i=card(x,y);if(i>=0)start(i);else if(y<104&&x>1000)location.href='../index.html';return}
+ if(y<56&&x>1100){home();return}
+ if(y<56&&x>1010){pause();return}
+ if(y<56&&x>910){muted=!muted;return}
+ if(mode!=='play'){if(y>442&&y<527){if(x>=390&&x<632)action();else if(x>=644&&x<825)home()}return}
+ surface.setPointerCapture(e.pointerId)
+ let k=I.mobile&&dist(x,y,118,572)<99?'stick':I.mobile&&dist(x,y,1090,595)<72?'alt':'fire'
+ touches[e.pointerId]={k,x,y}
+ if(k==='fire'){I.mx=x;I.my=y;I.tap=true}
+ if(k==='alt')I.press=true
+}
+surface.onpointermove=e=>{
+ let [x,y]=pointer(e)
+ if(mode==='home'){hover=card(x,y);surface.style.cursor=hover>=0||y<104&&x>1000?'pointer':'default';return}
+ surface.style.cursor='crosshair'
+ let p=touches[e.pointerId];if(p){p.x=x;p.y=y}
+ if((!p&&e.pointerType!=='touch')||p?.k==='fire'){I.mx=x;I.my=y}
+}
+surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>delete touches[e.pointerId]
+surface.oncontextmenu=e=>e.preventDefault()
+onkeydown=e=>{
+ if(e.repeat)return
+ audioReady();keys[e.code]=true
+ if(e.code==='Escape'||e.code==='KeyP'){if(mode==='ready'||mode==='end')home();else pause()}
+ if(e.code==='Enter')action()
+ if(e.code==='Space')I.press=true
+ if(e.code==='KeyR'&&mode!=='home')start(id,false)
+ if(e.code==='KeyM')muted=!muted
+ if(mode==='home'&&/^[0-9]$/.test(e.key))start((+e.key+9)%10)
+}
+onkeyup=e=>keys[e.code]=false
+onblur=()=>{clearInput();if(mode==='play')pause()}
+function controls(){
+ let key=(a,b)=>Number(!!(keys[a]||keys[b]))
+ let x=key('ArrowRight','KeyD')-key('ArrowLeft','KeyA'),y=key('ArrowDown','KeyS')-key('ArrowUp','KeyW')
+ I.alt=!!keys.Space||I.press;I.fire=I.tap
+ for(let p of Object.values(touches)){
+ if(p.k==='stick'){x=(p.x-118)/57;y=(p.y-572)/57}
+ else I[p.k]=true
+ }
+ let l=Math.max(1,Math.hypot(x,y));I.x=x/l;I.y=y/l
+}
