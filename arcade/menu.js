@@ -51,7 +51,7 @@ function gallery(){
  label('AFTERDARK   /   ARCADE',106,31,14,'#d2d6eb','left')
  c.save();c.font='italic 1000 62px Arial';c.fillStyle='white';c.fillText('SELECT A GAME',37,111);c.restore()
  rounded(982,42,176,48,23,'#20253b');label('NEON VOID   ↗',1070,66,15,'#78ffed')
- for(let i=0;i<10;i++){
+ for(let i=0;i<13;i++){
  let x=40+i%5*226,y=151+Math.floor(i/5)*254-(hover===i?5:0),[name,genre,a]=info[i]
  c.save();c.translate(x,y)
  rounded(-2,-2,218,244,16,hover===i?a:'#2b2f40')
@@ -62,7 +62,7 @@ function gallery(){
  label(genre,13,195,11,a,'left');label(name,13,218,i===9?15:18,'white','left')
  c.restore()}
  label(hover>=0?info[hover][3]:'Choose a game or press 1–9 or 0 to open it.',40,682,16,'#c1c4da','left')
- label('10   /   10     READY',1157,682,12,'#bcff67','right')
+ label('13   /   13     READY',1157,682,12,'#bcff67','right')
 }
 function render(){
  if(mode==='home'){gallery();return}
