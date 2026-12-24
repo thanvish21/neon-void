@@ -21,3 +21,4 @@ for(let [id,title,hue] of [[10,'MIRROR MAZE','#78ffe0'],[11,'STARFALL COURIER','
  label(title+'   /   '+k+' SIGNALS',600,83,17,hue)
  }
 }
+}
