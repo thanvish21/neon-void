@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stillwater — Bath House 04</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{background:#101515;color:#f9f5df;margin:0;overflow:hidden;font:12px/1.5 "Courier New",monospace;letter-spacing:1.2px}canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab}canvas:active{cursor:grabbing}
+#ui{position:fixed;inset:0;pointer-events:none;background:linear-gradient(0deg,#050b0cb0,transparent 39%);transition:opacity .6s}#ui.off{opacity:0}
+main{position:absolute;bottom:6%;left:5%;max-width:90%}
+h1{font:400 clamp(44px,7vw,108px)/1 Georgia,serif;letter-spacing:-.065em;margin:8px 0 20px}
+button{border:1px solid #fcf6df75;color:inherit;font:inherit;letter-spacing:inherit;padding:12px 17px;background:#11191469;backdrop-filter:blur(8px);cursor:pointer;pointer-events:auto}button:hover{background:#efebd8;color:#141815}
+#enter{font-weight:bold;background:#eee9d7;color:#1b2827}
+#ui.off button{pointer-events:none}#help{margin-top:14px;color:#e2e4dd;letter-spacing:.4px;text-shadow:0 1px 3px black}
+#rec{position:fixed;left:4%;top:5%;text-shadow:0 1px 4px black;pointer-events:none}#rec:before{content:'● ';color:#fa5036}
+#stick{position:fixed;border:1px solid #ffffff80;left:5%;bottom:9%;border-radius:50%;width:116px;height:116px;background:#171a1929}#knob{width:44px;height:44px;background:#ffffff80;position:absolute;top:35px;left:35px;border-radius:50%}
+#menu{position:fixed;right:4%;top:5%}#touch{display:none}
+@media(pointer:coarse){#touch.show{display:block}#help{font-size:11px}#rec{font-size:10px}}
+@media(max-height:460px){h1{font-size:41px;margin:4px 0 10px}main{bottom:5%}#help{margin-top:6px}}
+</style>
+<canvas id="view"></canvas>
+<div id="rec">CAM 04　 <span id="timer">00:00:00</span></div>
+<div id="ui"><main><div>FIELD RECORDING　 /　 MUNICIPAL BATHS</div><h1>Stillwater</h1>
+<button id="enter" disabled>LOADING…</button> <button id="gi" title="Toggle indirect lighting (G)">GI ON</button> <button id="reset" hidden>RESET VIEW</button>
+<div id="help">WASD walk　·　Mouse look　·　Shift run　·　C crouch　·　G bounce light　·　H hide HUD　·　Esc menu</div></main></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><button id="menu">Ⅱ</button></div>
+<script src="../src/three.min.js"></script><script src="hall.js"></script><script src="shaders.js"></script><script src="main.js"></script>
+</html>
